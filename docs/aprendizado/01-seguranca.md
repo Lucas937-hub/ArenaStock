@@ -312,3 +312,90 @@ Também notei que o VS Code reformatou o `UsuarioService.java` inteiro ao salvar
 - Provar a correção atacando o sistema do mesmo jeito que um invasor atacaria
   (o teste do `curl`) vale mais que só olhar a tela.
 - Conhecer e registrar os limites da própria solução faz parte do trabalho.
+
+
+---
+
+## Passo 4: Proteger as rotas da API
+
+### 4.1 O problema (o "antes")
+
+A proteção dependia de cada método dos controllers lembrar de checar o login
+(16 verificações manuais espalhadas). Testei a API **sem estar logado**, com o
+servidor rodando:
+
+```
+curl.exe -s -o NUL -w "%{http_code}\n" <url>
+```
+
+| Rota | Resposta sem login | Leitura |
+|---|---|---|
+| `/api/produtos` | 401 | protegida |
+| `/api/produtos/buscar?nome=a` | 200 | **aberta** |
+| `/api/produtos/1` | 200 | **aberta** |
+| `/api/categorias` | 200 | **aberta** |
+| `/api/movimentacao` | 500 | **aberta** (ver 4.3) |
+| `/api/movimentacao/produto/1` | 500 | **aberta** (ver 4.3) |
+| `/api/auditoria` | 401 | protegida |
+
+**Como ler:** `200` = qualquer pessoa lê os dados; `401` = o controller recusou
+por falta de login. (Nas páginas HTML, a recusa aparece como `302`, um
+redirecionamento ao login; a API responde 401 diretamente.)
+
+**Teste visual:** numa janela anônima (sem login), abri
+`/api/produtos/buscar?nome=<parte do nome de um produto>`. A resposta trouxe o
+produto e, dentro dele, o objeto `usuario` com id, nome, login, e-mail, cargo e
+data de criação. O campo `senha` não apareceu, pois o Passo 1 o esconde.
+
+**Por que é grave:** quem nunca se cadastrou lê dados do estoque e, junto, dados
+dos usuários que cadastraram cada produto (além da senha, que o Passo 1
+escondeu).
+
+### 4.2 A causa
+
+A regra era "aberto, a menos que o método cheque a sessão". Bastou esquecer a
+checagem em alguns métodos para a rota ficar aberta, e esquecer não gera erro
+nenhum. A segurança dependia da memória de quem escreve o código.
+
+A direção correta é inverter a regra: **negar por padrão**. Tudo fica fechado e
+só se libera o que é público de propósito (login, cadastro, arquivos estáticos).
+Assim, esquecer de liberar uma rota a deixa fechada, e não aberta.
+
+### 4.3 Descobertas paralelas
+
+**Bug independente ([Issue #2](https://github.com/Lucas937-hub/ArenaStock/issues/2)).** `GET /api/movimentacao` respondia `200` com a lista vazia, mas com dados passou a responder `500`:
+
+```
+No serializer found for class ...ByteBuddyInterceptor
+(through reference chain: Movimentacao["produto"]
+ -> Produto$HibernateProxy["usuario"]
+ -> Usuario$HibernateProxy["hibernateLazyInitializer"])
+```
+
+`Movimentacao.produto` e `.usuario` são `LAZY`: o Hibernate entrega um *proxy*
+(um "vale-retirada" no lugar do objeto) e o Jackson não sabe serializá-lo.
+`500` **não** significa protegida: a rota executou a consulta sem pedir login e
+só quebrou ao montar o JSON. Uma rota protegida responderia `401` antes de
+consultar. A correção (DTOs em vez de entidades) fica para a Issue #2, para não
+misturar assuntos neste passo.
+
+**Divulgação de informação.** A página de erro mostrou a um visitante anônimo
+nomes de classes, bibliotecas, versões e a pilha de chamadas. Vem do DevTools,
+que exibe erros completos em desenvolvimento. A revisar no bloco de deploy.
+
+### 4.4 Anotação sobre o ambiente
+
+O banco local é **MariaDB 10.4.32** (`SELECT VERSION();`), provavelmente do
+XAMPP, enquanto o README diz MySQL. O Hibernate avisa que a versão `5.5.5`
+informada pelo MariaDB não é suportada pelo dialeto MySQL. Funciona, mas é um
+ponto a decidir no bloco de deploy.
+
+### 4.5 O que aprendi até aqui
+
+- `400`, `401`, `404`, `500`: o código HTTP diz em que etapa o pedido parou.
+  `400` = pedido malformado (nem chegou ao código); `401` = falta de login;
+  `500` = o código rodou e quebrou.
+- Entidades expostas direto na API causam vazamento (Passo 1) e quebras (este
+  passo). O caminho profissional são DTOs.
+- Um achado fora do escopo vira uma Issue própria, e não um remendo no meio
+  de outro passo.
