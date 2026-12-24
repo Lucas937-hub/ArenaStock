@@ -399,3 +399,15 @@ ponto a decidir no bloco de deploy.
   passo). O caminho profissional são DTOs.
 - Um achado fora do escopo vira uma Issue própria, e não um remendo no meio
   de outro passo.
+
+### 4.6 Etapa 4.1: adicionar o Spring Security sem mudar o comportamento
+
+- Troquei `spring-security-crypto` por `spring-boot-starter-security`.
+- Criei `SecurityConfig` com `permitAll` e CSRF desligado de forma temporária.
+- Motivo da etapa: separar a mudança de infraestrutura da mudança de regras.
+  Se algo quebrasse, a causa seria a biblioteca e não as regras.
+- Sozinho, o Spring Security tranca tudo e liga o CSRF. Por isso foi preciso
+  uma configuração própria que o neutraliza.
+- Prova de que a biblioteca está ativa: cabeçalhos `X-Frame-Options` e
+  `X-Content-Type-Options` na resposta do `/login`.
+- Dívida registrada: `csrf.disable()` precisa ser religado na etapa 4.4.
