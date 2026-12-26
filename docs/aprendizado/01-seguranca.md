@@ -411,3 +411,35 @@ ponto a decidir no bloco de deploy.
 - Prova de que a biblioteca está ativa: cabeçalhos `X-Frame-Options` e
   `X-Content-Type-Options` na resposta do `/login`.
 - Dívida registrada: `csrf.disable()` precisa ser religado na etapa 4.4.
+
+### 4.7 Etapa 4.2: o login passa a ser feito pelo Spring Security
+
+**O que mudou**
+- `CustomUserDetailsService`: ensina o Spring a buscar o usuário no nosso banco
+  (login, hash BCrypt e papel, que vem do cargo).
+- `SecurityConfig`: `formLogin` com a nossa tela, `POST /login` processado pelo
+  Spring e campos `login` e `senha`.
+- `successHandler`: grava `usuarioLogado` na sessão após o login.
+- Removi o `POST /login` do `UsuarioController`: o filtro intercepta o pedido
+  antes do controller, então o método ficaria como código morto.
+
+**Conceitos**
+- O pedido atravessa a fila de filtros antes de chegar aos controllers. O
+  `POST /login` é tratado ali, e o controller nem chega a ser chamado.
+- `UserDetailsService` = "como encontrar o usuário". O `PasswordEncoder`
+  (BCrypt, do Passo 2) compara a senha digitada com o hash.
+- O cargo vira *papel* (`ROLE_...`), que será usado nas permissões do Passo 5.
+- **Ponte:** os 16 controllers ainda leem `usuarioLogado` da sessão, então o
+  `successHandler` a preenche. Isso evita reescrever tudo de uma vez.
+
+**Testes feitos**
+- Login correto entra no dashboard.
+- Login incorreto volta a `/login?erro` com a mensagem.
+- Perfil e Produtos funcionam.
+- Acessar `/dashboard` sem login volta para o login. (Nesta etapa quem barra é
+  a checagem manual do controller, porque as rotas ainda estão liberadas.)
+
+**Dívidas registradas**
+- Rotas liberadas (`permitAll`): resolvido na 4.3.
+- `csrf.disable()` e logout por GET: resolvidos na 4.4.
+- `UsuarioService.autenticar()` ficou sem uso: remover ao fim do passo.
