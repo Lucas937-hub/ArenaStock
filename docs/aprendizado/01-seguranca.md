@@ -472,3 +472,59 @@ protegida responde 401; com ele (como o navegador), redireciona para `/login`.
 
 **Efeito colateral:** o erro 500 da Issue #2 deixou de ser visível a anônimos;
 só usuários logados o veem.
+
+### 4.9 Etapa 4.4: religar a proteção CSRF
+
+**O problema que resolve:** o `csrf.disable()` das etapas 4.1 a 4.3 deixava
+passar um ataque. Com o usuário logado no ArenaStock, um site malicioso pode
+fazer o navegador dele enviar um `POST` ou `DELETE` para o sistema. O navegador
+anexa o cookie de sessão sozinho, e o servidor acha que o pedido veio do usuário.
+
+**Como a proteção funciona:** o servidor entrega a cada página um **token
+secreto** e exige que todo pedido que altera dados (POST, PUT, PATCH, DELETE)
+o devolva. O site malicioso não consegue ler o token (política de mesma origem
+do navegador), então o pedido dele é recusado com `403`. Pedidos `GET` não são
+verificados, e por isso um `GET` nunca deve alterar dados.
+
+**O que mudou**
+- `SecurityConfig`: removi o `csrf.disable()` (o CSRF vem ligado por padrão).
+  Com ele ligado, o logout padrão do Spring só aceita POST, mas os links "Sair"
+  são GET. Por isso mantive o logout por GET de forma **explícita e temporária**
+  com `logoutRequestMatcher`, para esta etapa mudar uma coisa só.
+- `categorias.html`, `produtos.html` e `movimentacoes.html`:
+  - duas `<meta>` no `<head>` (`_csrf` e `_csrf_header`), preenchidas pelo
+    Thymeleaf com o token e o nome do cabeçalho;
+  - duas constantes no JavaScript (`csrfToken` e `csrfHeader`);
+  - o cabeçalho enviado nos 4 `fetch` que alteram dados (criar e excluir
+    categoria, excluir produto, registrar movimentação), usando
+    `[csrfHeader]: csrfToken` (chave calculada: o nome do cabeçalho vem da
+    variável).
+- Os formulários com `th:action` (login, cadastro de usuário, cadastro de
+  produto) **não precisaram de mudança**: o Thymeleaf insere o campo oculto com
+  o token automaticamente.
+
+**Prevendo o que quebra:** antes de religar, listei o que dependia do token:
+formulários com `th:action` (automático), os 4 `fetch` (manual) e o link "Sair"
+(GET). Planejar o impacto antes evitou descobrir os problemas um a um.
+
+**Testes feitos**
+- Logado, no Console da página de Categorias, um `POST` **sem** token:
+
+```js
+fetch("/api/categorias", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({nome: "SemToken"})}).then(r => console.log(r.status))
+```
+
+  Resultado: **403**. É a resposta que um site malicioso receberia: tem o cookie
+  de sessão, mas não tem o token.
+- Pelas telas, que enviam o token, tudo funcionou: criar e excluir categoria,
+  cadastrar e excluir produto, registrar movimentação, cadastrar usuário, sair
+  e entrar de novo.
+- Os sete `curl` da API sem login continuam respondendo `401`.
+
+**Limite do teste:** o teste do Console prova que o servidor recusa pedidos sem
+token, que é o mecanismo de defesa. Ele não simula um site externo de verdade.
+
+**Dívidas registradas (etapa 4.5)**
+- O logout ainda é por `GET`, e deve ser `POST` com token.
+- O `GET /logout` do `UsuarioController` e o `UsuarioService.autenticar()` ficaram
+  sem uso desde a etapa 4.2 e devem ser removidos.
