@@ -443,3 +443,32 @@ ponto a decidir no bloco de deploy.
 - Rotas liberadas (`permitAll`): resolvido na 4.3.
 - `csrf.disable()` e logout por GET: resolvidos na 4.4.
 - `UsuarioService.autenticar()` ficou sem uso: remover ao fim do passo.
+
+### 4.8 Etapa 4.3: negar por padrão
+
+**O que mudou:** `anyRequest().permitAll()` virou `anyRequest().authenticated()`.
+Ficam públicos só `/login`, `/cadastro-usuario`, `/error` e `/css/**`. Sem login,
+`/api/**` responde 401 (via `HttpStatusEntryPoint`) e as páginas redirecionam
+para `/login`.
+
+**Resultado (mesmos comandos do "antes", sem login):**
+
+| Rota | Antes | Depois |
+|---|---|---|
+| `/api/produtos` | 401 | 401 |
+| `/api/produtos/buscar?nome=a` | 200 | **401** |
+| `/api/produtos/1` | 200 | **401** |
+| `/api/categorias` | 200 | **401** |
+| `/api/movimentacao` | 500 | **401** |
+| `/api/movimentacao/produto/1` | 500 | **401** |
+| `/api/auditoria` | 401 | 401 |
+
+**Conceitos:** a ordem das regras importa (primeira que combina vence), por isso
+`anyRequest()` vem por último. A regra "negar por padrão" faz esquecer de liberar
+uma rota deixá-la fechada, e não aberta.
+
+**Observação:** sem o cabeçalho `Accept: text/html` (como o `curl`), uma página
+protegida responde 401; com ele (como o navegador), redireciona para `/login`.
+
+**Efeito colateral:** o erro 500 da Issue #2 deixou de ser visível a anônimos;
+só usuários logados o veem.
