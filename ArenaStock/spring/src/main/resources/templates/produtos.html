@@ -17,6 +17,10 @@
 
     <link rel="stylesheet" href="/css/produtos.css">
 
+    <!-- Token CSRF: lido pelo JavaScript e enviado nos fetch que alteram dados -->>
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
 </head>
 
 <body>
@@ -563,6 +567,10 @@ const modal = document.getElementById("modalProduto");
 // O formulario dentro do modal
 const form = document.getElementById("formProduto");
 
+//Token CSRF (vem das <meta> do <head>)
+const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+
 // Campo escondido que guarda o id do produto sendo editado
 const produtoId = document.getElementById("produtoId");
 // Campo de texto do nome do produto
@@ -682,7 +690,7 @@ document.querySelectorAll(".btn-excluir").forEach(botao => {
         if (confirm("Deseja realmente excluir este produto? O histórico de movimentações dele também será apagado.")) {
 
             // Chama a API REST pra apagar o produto (metodo DELETE)
-            fetch("/api/produtos/" + id, { method: "DELETE" })
+            fetch("/api/produtos/" + id, { method: "DELETE", headers: {[csrfHeader]: csrfToken} })
                 .then(resposta => {
                     // Se deu certo, recarrega a pagina pra atualizar a tabela
                     if (resposta.ok) {

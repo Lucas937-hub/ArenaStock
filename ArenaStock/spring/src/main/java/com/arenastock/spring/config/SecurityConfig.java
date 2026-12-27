@@ -25,8 +25,7 @@ public class SecurityConfig {
                                                 .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico")
                                                 .permitAll()
                                                 .anyRequest().authenticated())
-                                // CSRF desligado TEMPORARIAMENTE. Sera religado em 4.4.
-                                .csrf(csrf -> csrf.disable())
+
                                 // Quem nao esta logado: paginas redirecionam para /login (padrao do formLogin);
                                 // rotas /api/** recebem 401, sem HTML.
                                 .exceptionHandling(ex -> ex
@@ -50,10 +49,13 @@ public class SecurityConfig {
                                                 .failureUrl("/login?erro") // login.html ja mostra a mensagem com ?erro
                                                 .permitAll())
                                 .logout(logout -> logout
-                                                .logoutUrl("/logout")
+                                                // TEMPORARIO (ate o 4.5): manter o logout por GET, usado pelos links
+                                                // "Sair"
+                                                .logoutRequestMatcher(request -> "GET".equals(request.getMethod())
+                                                                && "/logout".equals(request.getRequestURI()))
                                                 .logoutSuccessUrl("/login")
                                                 .permitAll());
-                // Obs.: o logout por GET so funciona porque o CSRF esta desligado.
+
                 // Em 4.4 ele passa a ser POST.
 
                 return http.build();

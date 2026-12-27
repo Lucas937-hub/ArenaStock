@@ -16,6 +16,10 @@
 
     <link rel="stylesheet" href="/css/categorias.css">
 
+    <!-- Token CSRF: lido pelo JavaScript e enviado nos fetch que alteram dados -->>
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
 </head>
 
 <body>
@@ -385,6 +389,10 @@ const formCategoria = document.getElementById("formCategoria");
 // Campo de texto com o nome da nova categoria
 const nomeCategoria = document.getElementById("nomeCategoria");
 
+//Token CSRF (vem das <meta> do <head>)
+const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+
 // Quando clica em "+ Nova Categoria"...
 abrirModalCategoria.addEventListener("click", () => {
     // Limpa o formulario
@@ -417,7 +425,7 @@ formCategoria.addEventListener("submit", function (event) {
     // Chama a API REST enviando um JSON com o nome digitado
     fetch("/api/categorias", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", [csrfHeader]: csrfToken },
         body: JSON.stringify({ nome: nomeCategoria.value })
     })
     .then(async resposta => {
@@ -443,7 +451,7 @@ document.querySelectorAll(".btn-excluir-categoria").forEach(botao => {
         // Pede confirmacao antes de excluir de verdade
         if (confirm("Deseja realmente excluir esta categoria?")) {
             // Chama a API REST pra apagar a categoria (metodo DELETE)
-            fetch("/api/categorias/" + id, { method: "DELETE" })
+            fetch("/api/categorias/" + id, { method: "DELETE", headers: {[csrfHeader]: csrfToken} })
                 .then(resposta => {
                     // Se deu certo, recarrega a pagina
                     if (resposta.ok) {

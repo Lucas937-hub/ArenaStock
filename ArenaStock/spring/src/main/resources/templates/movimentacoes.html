@@ -16,6 +16,10 @@
 
     <link rel="stylesheet" href="/css/movimentacoes.css">
 
+    <!-- Token CSRF: lido pelo JavaScript e enviado nos fetch que alteram dados -->>
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
 </head>
 
 <body>
@@ -445,6 +449,10 @@ const tipoMovimentacao = document.getElementById("tipoMovimentacao");
 // Campo numerico da quantidade
 const quantidadeMovimentacao = document.getElementById("quantidadeMovimentacao");
 
+//Token CSRF (vem das <meta> do <head>)
+const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+
 // Quando clica em "+ Nova Movimentação"...
 abrirModalMovimentacao.addEventListener("click", () => {
     // Limpa o formulario
@@ -483,7 +491,7 @@ formMovimentacao.addEventListener("submit", function (event) {
     // Chama a API REST enviando um JSON com produto, tipo e quantidade
     fetch("/api/movimentacao", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", [csrfHeader]: csrfToken },
         body: JSON.stringify({
             // So precisa mandar o id do produto (o backend busca o resto)
             produto: { id: Number(produtoMovimentacao.value) },
