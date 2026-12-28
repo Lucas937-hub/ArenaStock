@@ -135,14 +135,14 @@
 
         <div class="sidebar-footer">
 
-            <a class="sidebar-link sidebar-logout"
-               th:href="@{/logout}">
+            <form th:action="@{/logout}" method="post" class="sidebar-logout-form">
+                <button type="submit" class="sidebar-link sidebar-logout">
 
                 <span class="icon">🚪</span>
-
                 <span>Sair</span>
 
-            </a>
+                </button>
+            </form>
 
         </div>
 

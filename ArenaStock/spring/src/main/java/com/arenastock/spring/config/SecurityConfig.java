@@ -49,10 +49,8 @@ public class SecurityConfig {
                                                 .failureUrl("/login?erro") // login.html ja mostra a mensagem com ?erro
                                                 .permitAll())
                                 .logout(logout -> logout
-                                                // TEMPORARIO (ate o 4.5): manter o logout por GET, usado pelos links
-                                                // "Sair"
-                                                .logoutRequestMatcher(request -> "GET".equals(request.getMethod())
-                                                                && "/logout".equals(request.getRequestURI()))
+                                                // POST /logout: com o CSRF ligado, o Spring exige o token neste pedido.
+                                                .logoutUrl("/logout")
                                                 .logoutSuccessUrl("/login")
                                                 .permitAll());
 

@@ -1477,3 +1477,16 @@ textarea.input-field{
     }
 
 }
+
+.sidebar-logout-form{
+    margin:0;
+}
+
+button.sidebar-link{
+    width:100%;
+    background: nome;
+    border: 0;
+    font:inherit;
+    text-align: left;
+    cursor:pointer;
+}

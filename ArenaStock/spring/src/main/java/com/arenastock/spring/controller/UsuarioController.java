@@ -11,11 +11,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import com.arenastock.spring.model.Usuario;
 import com.arenastock.spring.service.UsuarioService;
 
-// Representa a requisicao HTTP inteira (usada pra acessar a sessao)
-import jakarta.servlet.http.HttpServletRequest;
-// Representa a sessao do navegador (guarda quem esta logado)
-import jakarta.servlet.http.HttpSession;
-
 @Controller
 public class UsuarioController {
 
@@ -40,22 +35,6 @@ public class UsuarioController {
             // Deu erro: volta pra tela de cadastro com "?erro" na URL
             return "redirect:/cadastro-usuario?erro";
         }
-    }
-
-    // GET /logout -> encerra a sessao atual (sai do sistema)
-    @GetMapping("/logout")
-    public String logout(HttpServletRequest request) {
-
-        // Pega a sessao SE ela existir (false = nao cria uma nova a toa)
-        HttpSession session = request.getSession(false);
-
-        // Se existir sessao, apaga ela inteira (derruba o login)
-        if (session != null) {
-            session.invalidate();
-        }
-
-        // Manda o navegador de volta para a tela de login
-        return "redirect:/login";
     }
 
     // GET /login -> so exibe a pagina de login
