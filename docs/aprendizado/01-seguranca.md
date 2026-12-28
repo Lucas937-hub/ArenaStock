@@ -528,3 +528,48 @@ token, que é o mecanismo de defesa. Ele não simula um site externo de verdade.
 - O logout ainda é por `GET`, e deve ser `POST` com token.
 - O `GET /logout` do `UsuarioController` e o `UsuarioService.autenticar()` ficaram
   sem uso desde a etapa 4.2 e devem ser removidos.
+
+### 4.10 Etapa 4.5: logout por POST e limpeza do código sem uso
+
+**Por que:** um `GET` não deve alterar dados. Com logout por GET, uma página
+maliciosa pode derrubar a sessão de quem está logado (por exemplo, com uma
+imagem apontando para `/logout`). Passou a ser `POST` com token CSRF, como as
+demais ações que alteram dados.
+
+**O que mudou**
+- `SecurityConfig`: `logoutUrl("/logout")` sem o `logoutRequestMatcher` por GET
+  da etapa 4.4. Com o CSRF ligado, o Spring aceita só POST.
+- Os 6 templates: o link `<a th:href="@{/logout}">` virou
+  `<form th:action="@{/logout}" method="post">` com um `<button>`. O
+  `th:action` insere o token automaticamente. O CSS recebeu regras para o botão
+  ter a mesma aparência dos demais itens do menu.
+- `UsuarioController`: removi o `GET /logout` antigo. Ele **precisava** sair:
+  com o filtro aceitando só POST, esse método voltaria a ser alcançado e
+  manteria o logout por GET, anulando a mudança.
+- `UsuarioService`: removi `autenticar()`, sem uso desde a etapa 4.2 (a
+  conferência de senha passou ao Spring Security).
+
+**Testes feitos**
+- "Sair" nas páginas testadas encerra a sessão e leva ao login.
+- `GET /logout` pela barra de endereço não derruba a sessão.
+- `POST /logout` sem token, pelo Console: 403.
+- Login, cadastro e telas continuam funcionando.
+- Os sete `curl` da API sem login seguem em 401.
+
+**Aprendizado:** remover código antigo faz parte da mudança. Deixar o
+`GET /logout` do controller teria mantido uma porta dos fundos aberta.
+
+### 4.11 Fechamento do Passo 4
+
+| Critério (Issue #1) | Estado |
+|---|---|
+| Rotas da API exigem login | Atendido: as 7 rotas respondem 401 sem login |
+| Negar por padrão | Atendido (`anyRequest().authenticated()`) |
+| Proteção CSRF | Atendida, inclusive no logout |
+| Login via Spring Security | Atendido (`UserDetailsService` + BCrypt) |
+
+**Pendências que continuam abertas**
+- Permissões por cargo (Passo 5): hoje qualquer usuário logado pode tudo.
+- Issue #2: `GET /api/movimentacao` retorna 500 quando há dados (proxy LAZY).
+- Administrador inicial por variável de ambiente, no deploy.
+- O ambiente é MariaDB 10.4 e o README diz MySQL.
