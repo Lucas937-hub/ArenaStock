@@ -50,20 +50,4 @@ public class UsuarioService {
         return usuarioRepository.save(usuario);
     }
 
-    // Regra de negocio: autenticar login e senha
-    public Usuario autenticar(String login, String senha) {
-
-        // Busca o usuario pelo login; se nao encontrar, ja lanca o erro (mensagem
-        // generica por seguranca)
-        Usuario usuario = usuarioRepository.findByLogin(login)
-                .orElseThrow(() -> new RuntimeException("Login ou senha invalidos"));
-
-        // matches() aplica o hash na senha digitada e compara com o hash salvo
-        if (!passwordEncoder.matches(senha, usuario.getSenha())) {
-            throw new RuntimeException("Login ou senha invalidos");
-        }
-
-        // Se a senha bateu, devolve o usuario autenticado
-        return usuario;
-    }
 }
