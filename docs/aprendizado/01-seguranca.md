@@ -573,3 +573,27 @@ demais ações que alteram dados.
 - Issue #2: `GET /api/movimentacao` retorna 500 quando há dados (proxy LAZY).
 - Administrador inicial por variável de ambiente, no deploy.
 - O ambiente é MariaDB 10.4 e o README diz MySQL.
+
+
+## Passo 5: Permissões por cargo
+
+### 5.1 O problema (o "antes")
+
+Hoje qualquer usuário logado pode executar todas as ações, exceto abrir a
+Auditoria, que tem uma checagem manual própria no controller. O README promete
+perfis com permissões diferentes.
+
+**Teste:** com o usuário `teste_estoque` (cargo `ESTOQUISTA`, confirmado por
+`SELECT login, cargo FROM usuarios;`), executei pelas telas:
+
+| Ação | Resultado hoje | Esperado (matriz proposta) |
+|---|---|---|
+| Criar categoria | funcionou
+| Excluir categoria | funcionou
+| Excluir produto | funcionou
+| Abrir Auditoria | bloqueado (menu oculto e `/auditoria` redireciona)
+
+**Leitura:** a única proteção por cargo existente é a da Auditoria. As demais
+ações dependem só de o usuário estar logado.
+
+> A coluna "Esperado" segue a matriz proposta e muda se a matriz mudar.
