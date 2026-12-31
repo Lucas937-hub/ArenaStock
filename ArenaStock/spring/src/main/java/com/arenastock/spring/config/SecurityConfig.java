@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 // ETAPA 4.3: nega por padrao; tudo exige login.
@@ -21,9 +22,25 @@ public class SecurityConfig {
                 http
                                 // NEGAR POR PADRAO: tudo exige login, exceto o que e publico de proposito.
                                 .authorizeHttpRequests(auth -> auth
+                                                // PUBLICO
                                                 .requestMatchers("/login", "/cadastro-usuario", "/error").permitAll()
                                                 .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico")
                                                 .permitAll()
+
+                                                // PERMISSOES POR CARGO (matriz do Passo 5)
+                                                // Somente ADMINISTRADOR: auditoria
+                                                .requestMatchers("/auditoria", "/api/auditoria/**")
+                                                .hasRole("ADMINISTRADOR")
+                                                // GERENTE e ADMINISTRADOR: excluir produto, criar e excluir categoria
+                                                .requestMatchers(HttpMethod.DELETE, "/api/produtos/**")
+                                                .hasAnyRole("GERENTE", "ADMINISTRADOR")
+                                                .requestMatchers(HttpMethod.POST, "/api/categorias/**")
+                                                .hasAnyRole("GERENTE", "ADMINISTRADOR")
+                                                .requestMatchers(HttpMethod.DELETE, "/api/categorias/**")
+                                                .hasAnyRole("GERENTE", "ADMINISTRADOR")
+
+                                                // TODO O RESTO: qualquer usuario logado
+                                                // (ver tudo, registrar movimentacao, criar e editar produto)
                                                 .anyRequest().authenticated())
 
                                 // Quem nao esta logado: paginas redirecionam para /login (padrao do formLogin);
